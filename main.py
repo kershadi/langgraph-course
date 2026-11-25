@@ -1,7 +1,12 @@
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from typing import TypedDict
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 
 
 class State(TypedDict):
@@ -13,8 +18,10 @@ def step_1(state: State) -> None:
     print("---Step 1---")
 
 
-def human_feedback(state: State) -> None:
+def human_feedback(state: State) -> dict:
     print("---human_feedback---")
+    feedback = interrupt("Tell me how you want to update the state: ")
+    return {"user_feedback": feedback}
 
 
 def step_3(state: State) -> None:
@@ -32,6 +39,27 @@ builder.add_edge("step_3", END)
 
 memory = MemorySaver()
 
-graph = builder.compile(checkpointer=memory, interrupt_before=["human_feedback"])
+graph = builder.compile(checkpointer=memory)
 
 graph.get_graph().draw_mermaid_png(output_file_path="graph.png")
+
+if __name__ == "__main__":
+    thread = {"configurable": {"thread_id": "1"}}
+
+    initial_input = {"input": "hello world"}
+
+    for event in graph.stream(initial_input, thread, stream_mode="values"):
+        print(event)
+
+    state = graph.get_state(thread)
+    print(state.next)
+    print(state.values)
+
+    user_input = input(state.interrupts[0].value)
+
+    for event in graph.stream(Command(resume=user_input), thread, stream_mode="values"):
+        print(event)
+
+    print("--State history--")
+    for snapshot in graph.get_state_history(thread):
+        print(snapshot.next, snapshot.values)
