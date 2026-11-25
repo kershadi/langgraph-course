@@ -2,9 +2,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+import sqlite3
 from typing import TypedDict
 
-from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
@@ -37,14 +38,15 @@ builder.add_edge("step_1", "human_feedback")
 builder.add_edge("human_feedback", "step_3")
 builder.add_edge("step_3", END)
 
-memory = MemorySaver()
+conn = sqlite3.connect("checkpoints.sqlite", check_same_thread=False)
+memory = SqliteSaver(conn)
 
 graph = builder.compile(checkpointer=memory)
 
 graph.get_graph().draw_mermaid_png(output_file_path="graph.png")
 
 if __name__ == "__main__":
-    thread = {"configurable": {"thread_id": "1"}}
+    thread = {"configurable": {"thread_id": "777"}}
 
     initial_input = {"input": "hello world"}
 
