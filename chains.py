@@ -1,3 +1,4 @@
+# Changed by Koorosh
 import datetime
 
 from dotenv import load_dotenv
@@ -41,8 +42,46 @@ first_responder_prompt_template = actor_prompt_template.partial(
     first_instruction="Provide a detailed ~250 word answer."
 )
 
+# This statement creates a LangChain chain that instructs the LLM to generate 
+# a structured response conforming to your AnswerQuestion Pydantic schema.
+#=========================================================
+# Your statement is equivalent to writing
+# Step 1: Configure the LLM
+
+            #----------------------------------------------------------
+            # what does tools=[AnswerQuestion] mean?
+            #This allows LangChain to inspect the class definition and extract its schema.
+            #
+            #Internally, the conversion mechanism recognizes that AnswerQuestion 
+            # inherits from Pydantic's BaseModel.
+            #
+            #Conceptually, LangChain performs something similar to:
+            #if isinstance(tool, type) and issubclass(tool, BaseModel):
+            #
+            #    schema = tool.model_json_schema()
+            #
+            #    # Convert schema into a tool definition
+            # LangChain converts your class into a JSON-compatible tool definition 
+            # containing its name, description, fields, data types and required parameters.
+            #----------------------------------------------------------
+
+#llm_with_tools = llm.bind_tools(
+#    tools=[AnswerQuestion],
+#    tool_choice="AnswerQuestion"
+#)
+#
+# Step 2: Retrieve the prompt template
+#prompt = first_responder_prompt_template
+#
+# Step 3: Connect the prompt and the LLM
+#first_responder = prompt | llm_with_tools
+#=========================================================
+
 first_responder = first_responder_prompt_template | llm.bind_tools(
-    tools=[AnswerQuestion], tool_choice="AnswerQuestion"
+    tools=[AnswerQuestion], #Tells the LLM which tool is available
+    tool_choice="AnswerQuestion" #Requires the LLM to generate a call to this particular tool
+    #Without forcing the tool choice, depending on the model's configuration, 
+    # the LLM might respond with ordinary text.
 )
 
 revise_instructions = """Revise your previous answer using the new information.
